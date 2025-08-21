@@ -1,0 +1,40 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}Auth{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="{% static 'css/auth.css' %}" rel="stylesheet" />
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <div class="bg-decor"></div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="{% url 'dashboard' %}">Home</a>
+      <nav class="nav">
+        {% if request.user.is_authenticated %}
+          <span class="hello">Hello, {{ request.user.username }}</span>
+          <a class="btn ghost" href="{% url 'password_change' %}">Change Password</a>
+          <a class="btn" href="{% url 'logout' %}">Log out</a>
+        {% else %}
+          <a class="btn ghost" href="{% url 'login' %}">Log in</a>
+          <a class="btn" href="{% url 'register' %}">Register</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    {% for message in messages %}
+      <div class="container"><div class="alert">{{ message }}</div></div>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

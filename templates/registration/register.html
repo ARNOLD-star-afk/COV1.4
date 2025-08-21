@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+{% block content %}
+<div class="center">
+  <div class="card">
+    <div class="tabs">
+      {% with cur=request.resolver_match.url_name %}
+        <a class="tab {% if cur == 'login' %}active{% endif %}" href="{% url 'login' %}">LOGIN</a>
+        <a class="tab {% if cur == 'register' %}active{% endif %}" href="{% url 'register' %}">REGISTER</a>
+      {% endwith %}
+    </div>
+
+    {% if form.non_field_errors %}
+      <div class="non-field-errors">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <form method="post" class="form" novalidate>
+      {% csrf_token %}
+      <div class="field">
+        <label>Username</label>
+        {{ form.username }}
+        {% if form.username.errors %}<ul class="errorlist">{{ form.username.errors }}</ul>{% endif %}
+      </div>
+      <div class="field">
+        <label>Email</label>
+        {{ form.email }}
+        {% if form.email.errors %}<ul class="errorlist">{{ form.email.errors }}</ul>{% endif %}
+      </div>
+      <div class="field">
+        <label>Password</label>
+        {{ form.password1 }}
+        {% if form.password1.errors %}<ul class="errorlist">{{ form.password1.errors }}</ul>{% endif %}
+      </div>
+      <div class="field">
+        <label>Confirm Password</label>
+        {{ form.password2 }}
+        {% if form.password2.errors %}<ul class="errorlist">{{ form.password2.errors }}</ul>{% endif %}
+      </div>
+
+      <div class="actions">
+        <span class="helper">By creating an account you agree to our terms.</span>
+        <button class="btn" type="submit">Create account</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

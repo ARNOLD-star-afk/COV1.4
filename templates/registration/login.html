@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Log In{% endblock %}
+{% block content %}
+<div class="center">
+  <div class="card">
+    <div class="tabs">
+      {% with cur=request.resolver_match.url_name %}
+        <a class="tab {% if cur == 'login' %}active{% endif %}" href="{% url 'login' %}">LOGIN</a>
+        <a class="tab {% if cur == 'register' %}active{% endif %}" href="{% url 'register' %}">REGISTER</a>
+      {% endwith %}
+    </div>
+
+    {% if form.non_field_errors %}
+      <div class="non-field-errors">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <form method="post" class="form" novalidate>
+      {% csrf_token %}
+      <div class="field">
+        <label>Username or Email</label>
+        <input class="input" type="text" name="username" autocomplete="username" required autofocus
+               value="{{ form.username.value|default_if_none:'' }}">
+        {% if form.username.errors %}<ul class="errorlist">{{ form.username.errors }}</ul>{% endif %}
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input class="input" type="password" name="password" autocomplete="current-password" required>
+        {% if form.password.errors %}<ul class="errorlist">{{ form.password.errors }}</ul>{% endif %}
+      </div>
+
+      <div class="actions">
+        <a class="helper" href="{% url 'password_reset' %}">Forgot Password?</a>
+        <button class="btn" type="submit">Log In</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
