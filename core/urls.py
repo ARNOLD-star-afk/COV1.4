@@ -1,18 +1,20 @@
-# core/urls.py
 from django.urls import path
 from django.contrib.auth import views as auth_views
 from . import views
 
 urlpatterns = [
-    path('', views.dashboard, name='dashboard'),
+    # Guest pages
+    path('', views.landing, name='landing'),                 # root → guest landing
+    path('demo/', views.guest_demo, name='guest_demo'),      # separate demo (явно на guest_demo)
+
+    # App (authenticated)
+    path('home/', views.home, name='home'),
 
     # Auth
-    path('login/', auth_views.LoginView.as_view(template_name='registration/login.html'), name='login'),
+    path('login/',  auth_views.LoginView.as_view(template_name='registration/login.html'), name='login'),
     path('logout/', auth_views.LogoutView.as_view(), name='logout'),
-
     path('register/', views.register, name='register'),
 
-    # Password reset flow
     path('password-reset/',
          auth_views.PasswordResetView.as_view(template_name='registration/password_reset_form.html'),
          name='password_reset'),
@@ -26,7 +28,6 @@ urlpatterns = [
          auth_views.PasswordResetCompleteView.as_view(template_name='registration/password_reset_complete.html'),
          name='password_reset_complete'),
 
-    # Change password (for logged-in users)
     path('password-change/',
          auth_views.PasswordChangeView.as_view(template_name='registration/password_change_form.html'),
          name='password_change'),

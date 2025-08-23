@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ code }} — {{ title }}{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/error.css' %}">
+{% endblock %}
+{% block content %}
+<div class="error-center">
+  <div class="error-card">
+    <div class="error-code" aria-hidden="true">{{ code }}</div>
+    <h1 class="error-title">{{ title }}</h1>
+    <p class="error-text">{{ message }}</p>
+
+    <div class="error-actions">
+      <a class="btn" href="{% url 'home' %}">Go Home</a>
+      <a class="btn ghost" href="javascript:history.back()">Go Back</a>
+    </div>
+
+    <p class="muted-tip">
+      If the problem persists, please contact support or try again later.
+    </p>
+  </div>
+</div>
+{% endblock %}
