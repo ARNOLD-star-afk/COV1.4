@@ -138,12 +138,16 @@ body { line-height: 1.7; }                  /* more vertical rhythm */
 .grid3 { grid-template-columns: repeat(3, 1fr); gap: 22px; }
 .card { padding: 16px 16px 14px; min-height: 124px; }
 
-/* Bottom panels: uniform grid and larger spacing */
+/* ===== Center the 3 panels under the hero ===== */
+/* Constrain width and center the grid on the page */
 .panels {
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(300px, 1fr)); /* fixed track min, flexible max */
   gap: 28px;
-  margin: 48px 0 96px;
+  max-width: 1100px;                 /* keeps the strip compact */
+  margin: 48px auto 96px;            /* centers the whole strip */
   align-items: stretch;
+  justify-items: stretch;
+  justify-content: center;           /* center tracks if leftover space exists */
 }
 .panel { padding: 24px; }
 
@@ -151,7 +155,9 @@ body { line-height: 1.7; }                  /* more vertical rhythm */
 @media (max-width: 980px){
   .hero { grid-template-columns: 1fr; gap: 28px; }
   .grid3 { grid-template-columns: 1fr; }
+  .panels { grid-template-columns: repeat(2, minmax(280px, 1fr)); max-width: 760px; }
 }
 @media (max-width: 640px){
   .site-header { height: 64px; }
+  .panels { grid-template-columns: 1fr; max-width: 520px; margin: 32px auto 72px; }
 }

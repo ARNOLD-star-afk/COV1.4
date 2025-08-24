@@ -1,5 +1,12 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Register{% endblock %}
+
+{% block extra_head %}
+  {# Page-specific styles for auth screens #}
+  <link href="{% static 'css/auth.css' %}" rel="stylesheet">
+{% endblock %}
+
 {% block content %}
 <div class="center">
   <div class="card">
