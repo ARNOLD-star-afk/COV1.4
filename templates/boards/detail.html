@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ board.title }} — Board{% endblock %}
+
+{% block content %}
+<section class="container">
+  <p><a href="{% url 'boards_list' %}">← Back to boards</a></p>
+
+  <div class="board-header">
+    <div class="title">
+      {% if board.image %}
+        <img src="{{ board.image.url }}" alt="" class="avatar">
+      {% endif %}
+      <h1>{{ board.title }}</h1>
+    </div>
+  </div>
+
+  <!-- Create task -->
+  <form method="post" action="{% url 'board_detail' board.id %}" class="task-form">
+    {% csrf_token %}
+    <input name="title" placeholder="Task title…" required>
+    <textarea name="description" rows="2" placeholder="Description (optional)"></textarea>
+    <div class="row">
+      <select name="status">
+        <option value="todo">To Do</option>
+        <option value="doing">In Progress</option>
+        <option value="done">Done</option>
+      </select>
+      <select name="priority">
+        <option value="1">P1 (High)</option>
+        <option value="2" selected>P2 (Medium)</option>
+        <option value="3">P3 (Low)</option>
+      </select>
+      <input type="date" name="due_date">
+      <button class="btn">+ Add Task</button>
+    </div>
+  </form>
+
+  {% if tasks %}
+    <ul class="tasks">
+      {% for t in tasks %}
+        <li class="task">
+          <form method="post" action="{% url 'update_task' board.id t.id %}">
+            {% csrf_token %}
+            <div class="row">
+              <input name="title" value="{{ t.title }}" required>
+              <select name="status">
+                <option value="todo" {% if t.status == 'todo' %}selected{% endif %}>To Do</option>
+                <option value="doing" {% if t.status == 'doing' %}selected{% endif %}>In Progress</option>
+                <option value="done" {% if t.status == 'done' %}selected{% endif %}>Done</option>
+              </select>
+              <select name="priority">
+                <option value="1" {% if t.priority == 1 %}selected{% endif %}>P1</option>
+                <option value="2" {% if t.priority == 2 %}selected{% endif %}>P2</option>
+                <option value="3" {% if t.priority == 3 %}selected{% endif %}>P3</option>
+              </select>
+              <input type="date" name="due_date" value="{{ t.due_date|date:'Y-m-d' }}">
+              <button class="btn xs">Save</button>
+            </div>
+            <textarea name="description" rows="2" placeholder="Description">{{ t.description }}</textarea>
+          </form>
+
+          <form method="post" action="{% url 'delete_task' board.id t.id %}" onsubmit="return confirm('Delete this task?');">
+            {% csrf_token %}
+            <button class="btn xs danger" style="margin-top:6px;">Delete</button>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted">No tasks on this board yet.</p>
+  {% endif %}
+</section>
+
+<style>
+.board-header .title{display:flex; gap:12px; align-items:center}
+.avatar{width:42px; height:42px; border-radius:10px; object-fit:cover; border:1px solid rgba(255,255,255,.15)}
+.task-form{display:flex; flex-direction:column; gap:8px; margin:12px 0 20px}
+.task-form input, .task-form textarea, .task-form select{
+  padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,.15);
+  background:rgba(255,255,255,.05); color:inherit;
+}
+.row{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+.tasks{list-style:none; padding:0; margin:16px 0}
+.task{padding:12px; border:1px solid rgba(255,255,255,.08); border-radius:12px; margin-bottom:10px; background:rgba(255,255,255,.03)}
+.task input, .task textarea, .task select{width:100%; max-width:100%}
+.task .row input{flex:1}
+.btn.xs{padding:6px 10px; border-radius:8px}
+.btn.danger{border-color:rgba(220,80,80,.5)}
+</style>
+{% endblock %}

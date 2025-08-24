@@ -45,17 +45,63 @@
 
   <main>
     <!-- Flash messages -->
-    {% if messages %}
-      <div class="container">
-        {% for message in messages %}
-          <div class="alert">{{ message }}</div>
-        {% endfor %}
-      </div>
-    {% endif %}
 
     {% block content %}{% endblock %}
   </main>
 
   {% block extra_scripts %}{% endblock %}
 </body>
+<!-- Toast container (top-right) -->
+<div id="toast-container" class="toast-container">
+  {% if messages %}
+    {% for message in messages %}
+      <div class="toast {{ message.tags|default:'info' }}">
+        <div class="toast-text">{{ message }}</div>
+        <button class="toast-close" aria-label="Close">×</button>
+      </div>
+    {% endfor %}
+  {% endif %}
+</div>
+
+<style>
+.toast-container{
+  position: fixed; top: 20px; right: 20px; z-index: 9999;
+  display:flex; flex-direction:column; gap:10px;
+}
+.toast{
+  min-width: 260px; max-width: 360px;
+  padding:12px 14px; border-radius:12px;
+  background: rgba(30, 32, 40, .96);
+  border:1px solid rgba(255,255,255,.08);
+  box-shadow: 0 6px 18px rgba(0,0,0,.3);
+  display:flex; align-items:center; gap:10px;
+}
+.toast.success{ border-color: rgba(60, 200, 120, .35); }
+.toast.error{ border-color: rgba(220, 80, 80, .45); }
+.toast.warning{ border-color: rgba(230, 200, 120, .45); }
+.toast .toast-text{ flex:1 }
+.toast .toast-close{
+  appearance:none; border:none; background:transparent; color:inherit;
+  font-size:18px; line-height:1; cursor:pointer; opacity:.6;
+}
+.toast .toast-close:hover{ opacity:1 }
+.toast-hide{ opacity:0; transform: translateY(-6px); transition: all .25s ease; }
+</style>
+
+<script>
+(function(){
+  const container = document.getElementById('toast-container');
+  if(!container) return;
+
+  // авто-скрытие через 3 сек
+  const autohideMs = 3000;
+  [...container.querySelectorAll('.toast')].forEach(t => {
+    const close = t.querySelector('.toast-close');
+    const hide = () => { t.classList.add('toast-hide'); setTimeout(()=> t.remove(), 250); };
+    close?.addEventListener('click', hide);
+    setTimeout(hide, autohideMs);
+  });
+})();
+</script>
+
 </html>

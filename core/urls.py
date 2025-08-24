@@ -34,4 +34,18 @@ urlpatterns = [
     path('password-change/done/',
          auth_views.PasswordChangeDoneView.as_view(template_name='registration/password_change_done.html'),
          name='password_change_done'),
+
+
+    path("boards/", views.boards_list, name="boards_list"),
+    path("boards/<int:board_id>/", views.board_detail, name="board_detail"),
+
+
+    path("boards/", views.boards_list, name="boards_list"),
+    path("boards/<int:board_id>/", views.board_detail, name="board_detail"),
+    path("boards/<int:board_id>/rename/", views.rename_board, name="rename_board"),
+    path("boards/<int:board_id>/delete/", views.delete_board, name="delete_board"),
+
+    path("boards/<int:board_id>/tasks/<int:task_id>/update/", views.update_task, name="update_task"),
+    path("boards/<int:board_id>/tasks/<int:task_id>/delete/", views.delete_task, name="delete_task"),
+
 ]

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}My Boards{% endblock %}
+
+{% block content %}
+<section class="container">
+  <h1 class="page-title">My Boards</h1>
+
+  <!-- Create Board Form (title + image) -->
+  <form method="post" action="{% url 'boards_list' %}" enctype="multipart/form-data"
+        style="display:flex;gap:10px;align-items:center;margin:10px 0 20px;">
+    {% csrf_token %}
+    <input type="text" name="title" placeholder="New board title…" maxlength="120" required
+           style="flex:1; padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,.15); background:rgba(255,255,255,.04); color:inherit;">
+    <input type="file" name="image" accept="image/*"
+           style="padding:8px; border-radius:10px; border:1px solid rgba(255,255,255,.15); background:rgba(255,255,255,.04); color:inherit;">
+    <button type="submit" class="btn" style="padding:10px 16px; border-radius:10px;">+ Create</button>
+  </form>
+
+  {% if boards %}
+    <div class="board-grid">
+      {% for b in boards %}
+        <div class="board-card">
+          <a class="card-click" href="{% url 'board_detail' b.id %}" title="Open board">
+            <div class="thumb">
+              {% if b.image %}
+                <img src="{{ b.image.url }}" alt="{{ b.title }}">
+              {% else %}
+                <div class="thumb-empty">No image</div>
+              {% endif %}
+            </div>
+            <div class="meta">
+              <div class="title">{{ b.title }}</div>
+              <div class="muted small">{{ b.tasks.count }} tasks</div>
+            </div>
+          </a>
+
+          <div class="actions">
+            <!-- rename -->
+            <form method="post" action="{% url 'rename_board' b.id %}" class="inline">
+              {% csrf_token %}
+              <input type="text" name="title" value="{{ b.title }}" maxlength="120" class="rename-input" />
+              <button class="btn xs">Rename</button>
+            </form>
+            <!-- delete -->
+            <form method="post" action="{% url 'delete_board' b.id %}" class="inline"
+                  onsubmit="return confirm('Delete this board and all its tasks?');">
+              {% csrf_token %}
+              <button class="btn xs danger">Delete</button>
+            </form>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="muted">No boards yet. Use the form above to create one.</p>
+  {% endif %}
+</section>
+
+<style>
+.board-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.board-card{border:1px solid rgba(255,255,255,.08);border-radius:14px;overflow:hidden;background:rgba(255,255,255,.03)}
+.board-card .card-click{display:block; text-decoration:none; color:inherit}
+.board-card .thumb{height:140px; background:rgba(255,255,255,.03); display:flex; align-items:center; justify-content:center}
+.board-card .thumb img{width:100%; height:100%; object-fit:cover}
+.thumb-empty{opacity:.7; font-size:14px}
+.board-card .meta{padding:12px 14px}
+.board-card .title{font-weight:700}
+.actions{display:flex; gap:8px; padding:12px; border-top:1px solid rgba(255,255,255,.06)}
+.inline{display:flex; gap:6px; align-items:center; margin:0}
+.rename-input{max-width:140px; padding:6px 8px; border-radius:8px; border:1px solid rgba(255,255,255,.15); background:rgba(255,255,255,.05); color:inherit}
+.btn.xs{padding:6px 10px; border-radius:8px}
+.btn.danger{border-color:rgba(220,80,80,.5)}
+</style>
+{% endblock %}

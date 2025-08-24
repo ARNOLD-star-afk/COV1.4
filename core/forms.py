@@ -2,6 +2,9 @@ from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
 
+from core.models import Board, Task
+
+
 class RegisterForm(UserCreationForm):
     email = forms.EmailField(required=True, help_text="Required.")
 
@@ -30,3 +33,22 @@ class RegisterForm(UserCreationForm):
         if User.objects.filter(email__iexact=email).exists():
             raise forms.ValidationError("Email is already registered.")
         return email
+
+
+class BoardForm(forms.ModelForm):
+    class Meta:
+        model = Board
+        fields = ["title", "image"]
+        widgets = {
+            "title": forms.TextInput(attrs={"placeholder": "New board title…", "maxlength": "120"})
+        }
+
+class TaskForm(forms.ModelForm):
+    class Meta:
+        model = Task
+        fields = ["title", "description", "status", "priority", "due_date"]
+        widgets = {
+            "title": forms.TextInput(attrs={"placeholder": "Task title…"}),
+            "description": forms.Textarea(attrs={"rows": 2, "placeholder": "Description (optional)"}),
+            "due_date": forms.DateInput(attrs={"type": "date"}),
+        }

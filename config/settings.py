@@ -4,7 +4,7 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = 'change-me'
-DEBUG = False
+DEBUG = True
 ALLOWED_HOSTS = ['127.0.0.1', 'localhost']
 
 INSTALLED_APPS = [
@@ -102,3 +102,7 @@ AUTHENTICATION_BACKENDS = [
 
 # For password reset (console backend for dev)
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+
+# Настройки (медиа для изображений досок)
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'

@@ -16,7 +16,7 @@
 
       {% if request.user.is_authenticated %}
         <div class="cta">
-          <a class="btn" href="#board">Open My Board</a>
+          <a class="btn" href="{% url 'boards_list' %}">Open My Boards</a>
           <a class="btn ghost" href="{% url 'password_change' %}">Change Password</a>
         </div>
         <p class="muted small">Welcome back, {{ request.user.username }}.</p>
