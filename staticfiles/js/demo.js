@@ -1,152 +1,194 @@
-// static/js/demo.js
-// Minimal interactive demo: DnD between columns, quick add, filters, reset.
-// Data lives in localStorage under 'todo_demo_v1'.
-
-const STORAGE_KEY = 'todo_demo_v1';
-
-const $ = (sel, root = document) => root.querySelector(sel);
-const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
-
-const state = {
-  tasks: [],
-  filter: 'all'
-};
-
-const seed = [
-  { id: 1, text: 'Review pull requests', col: 'today', priority: 'High',   done: false },
-  { id: 2, text: 'Write spec for onboarding', col: 'today', priority: 'Medium', done: false },
-  { id: 3, text: 'Refactor auth service', col: 'upcoming', priority: 'Low', done: false },
-  { id: 4, text: 'Prepare demo slides', col: 'upcoming', priority: '', done: false },
-  { id: 5, text: 'Fix logout 405', col: 'done', priority: 'Done', done: true },
-];
-
-function load() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    state.tasks = raw ? JSON.parse(raw) : seed;
-  } catch {
-    state.tasks = seed;
-  }
-}
-
-function save() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state.tasks));
-}
-
-function uid() {
-  return Math.max(0, ...state.tasks.map(t => t.id)) + 1;
-}
-
-function render() {
-  const cols = {
-    today:   $('#col-today'),
-    upcoming:$('#col-upcoming'),
-    done:    $('#col-done')
+// Advanced interactive demo: groups by due date, DnD, custom calendar, toasts, round action icons.
+document.addEventListener('DOMContentLoaded',()=>{
+  // utils
+  const $=(s,r=document)=>r.querySelector(s);
+  const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+  const uid=()=>Math.floor(Math.random()*1e9);
+  const todayISO=()=>new Date().toISOString().slice(0,10);
+  const fmtHuman=iso=>new Date(iso).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+  const toasts=$('#toasts');
+  const toast=(m,t='info')=>{
+    if(!toasts) return;
+    const d=document.createElement('div');
+    d.className='toast '+t; d.textContent=m;
+    toasts.appendChild(d);
+    setTimeout(()=>d.remove(),3500);
   };
-  Object.values(cols).forEach(ul => ul.innerHTML = '');
+  const escapeHtml=s=>String(s).replace(/[&<>"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
 
-  const visible = state.tasks.filter(t => {
-    return state.filter === 'all' ? true : t.col === state.filter;
-  });
+  // storage
+  const KEY='todo-demo-v6';
+  let tasks=[];
+  try{ tasks=JSON.parse(localStorage.getItem(KEY)||'[]'); }catch{ tasks=[]; }
+  const save=()=>localStorage.setItem(KEY, JSON.stringify(tasks));
 
-  visible.forEach(t => {
-    const li = document.createElement('li');
-    li.className = 'item' + (t.done ? ' done' : '');
-    li.setAttribute('data-id', t.id);
-    li.setAttribute('draggable', 'true');
-    li.innerHTML = `
-      <input type="checkbox" ${t.done ? 'checked' : ''}>
-      <span>${t.text}</span>
-      <small class="tag ${t.col==='upcoming'?'neutral':(t.col==='done'?'success':'')}">${t.priority || (t.done?'Done':'—')}</small>
-    `;
-    cols[t.col].appendChild(li);
-  });
+  // logic
+  function deriveCol(t){
+    if(t.done) return 'done';
+    if(!t.due) return 'upcoming';
+    const td=todayISO();
+    if(t.due<td) return 'overdue';
+    if(t.due===td) return 'today';
+    return 'upcoming';
+  }
+  const priMap={h:'High',m:'Medium',l:'Low'};
+  const priScore=p=>({h:0,m:1,l:2}[p]??3);
 
-  // Wire DnD + checkbox after re-render
-  wireDnD();
-  wireCheckboxes();
-}
-
-function wireCheckboxes() {
-  $$('.item input[type=checkbox]').forEach(cb => {
-    cb.onchange = (e) => {
-      const li = e.target.closest('.item');
-      const id = Number(li.dataset.id);
-      const t = state.tasks.find(x => x.id === id);
-      if (!t) return;
-      t.done = e.target.checked;
-      t.col  = t.done ? 'done' : 'today';
-      save(); render();
+  // render
+  function render(){
+    const groups={overdue:[],today:[],upcoming:[],done:[]};
+    tasks.forEach(t=>groups[deriveCol(t)].push(t));
+    const sortFn=(a,b)=>{
+      const p=priScore(a.pri)-priScore(b.pri);
+      if(p) return p;
+      const da=(a.due||''), db=(b.due||'');
+      if(da!==db) return da.localeCompare(db);
+      return a.text.localeCompare(b.text);
     };
-  });
-}
+    Object.keys(groups).forEach(k=>groups[k].sort(sortFn));
 
-function wireDnD() {
-  $$('.item').forEach(el => {
-    el.addEventListener('dragstart', () => el.classList.add('dragging'), false);
-    el.addEventListener('dragend', () => el.classList.remove('dragging'), false);
-  });
+    $$('.lane').forEach(l=>{
+      const col=l.dataset.col, list=$('.list',l);
+      list.innerHTML='';
+      groups[col].forEach(t=>{
+        const el=document.createElement('div');
+        el.className=`task ${col}`;
+        el.dataset.id=t.id;
+        el.draggable=true;
+        el.innerHTML=`
+          <div class="task-title">
+            ${t.done?'✔ ':''}${escapeHtml(t.text)}
+            <span class="pill ${t.pri}" data-act="pri">${priMap[t.pri]}</span>
+          </div>
+          <div class="meta">
+            <span class="muted">Due: ${t.due?fmtHuman(t.due):'—'}</span>
+            ${col!=='done'
+              ? '<button class="icon-btn icon-done" data-act="done" title="Mark done">✓</button>'
+              : '<button class="icon-btn icon-undo" data-act="undone" title="Undo">↺</button>'}
+            <button class="icon-btn icon-del" data-act="del" title="Delete">✕</button>
+          </div>
+        `;
+        el.addEventListener('click',e=>{
+          const act=e.target?.dataset?.act;
+          if(!act) return;
+          if(act==='done'){ t.done=true; save(); render(); toast('Done','ok'); }
+          if(act==='undone'){ t.done=false; save(); render(); toast('Reopened','info'); }
+          if(act==='del'){ tasks=tasks.filter(x=>x.id!==t.id); save(); render(); toast('Deleted','err'); }
+          if(act==='pri'){ t.pri=t.pri==='h'?'m':t.pri==='m'?'l':'h'; save(); render(); }
+        });
+        el.addEventListener('dragstart',()=>{ el.classList.add('drag'); });
+        el.addEventListener('dragend',()=>{ el.classList.remove('drag'); });
+        list.appendChild(el);
+      });
+      $('.count',l).textContent=groups[col].length;
+    });
+  }
 
-  $$('.col').forEach(col => {
-    col.addEventListener('dragover', (e) => {
+  // DnD lanes
+  $$('.lane').forEach(l=>{
+    l.addEventListener('dragover',e=>{
       e.preventDefault();
-      col.setAttribute('aria-dropeffect','move');
-    }, false);
-    col.addEventListener('dragleave', () => col.setAttribute('aria-dropeffect','none'), false);
-    col.addEventListener('drop', (e) => {
+      l.classList.add('drop');
+    });
+    l.addEventListener('dragleave',()=> l.classList.remove('drop'));
+    l.addEventListener('drop',e=>{
       e.preventDefault();
-      col.setAttribute('aria-dropeffect','none');
-      const dragging = $('.item.dragging');
-      if (!dragging) return;
-      const id = Number(dragging.dataset.id);
-      const t = state.tasks.find(x => x.id === id);
-      if (!t) return;
-      t.col = col.dataset.col;
-      t.done = (t.col === 'done');
+      l.classList.remove('drop');
+      const dragging=document.querySelector('.task.drag');
+      if(!dragging) return;
+      const id=+dragging.dataset.id;
+      const t=tasks.find(x=>x.id===id);
+      if(!t) return;
+      const col=l.dataset.col;
+      const d=new Date();
+      if(col==='done'){
+        t.done=true;
+      } else {
+        t.done=false;
+        if(col==='today') t.due=todayISO();
+        if(col==='upcoming'){ d.setDate(d.getDate()+1); t.due=d.toISOString().slice(0,10); }
+        if(col==='overdue'){ d.setDate(d.getDate()-1); t.due=d.toISOString().slice(0,10); }
+      }
       save(); render();
-    }, false);
-  });
-}
-
-function addTask(text) {
-  const v = String(text || '').trim();
-  if (!v) return;
-  state.tasks.unshift({ id: uid(), text: v, col: 'today', priority: '', done: false });
-  save(); render();
-}
-
-function resetDemo() {
-  state.tasks = seed.map(t => ({...t}));
-  save(); render();
-}
-
-function wireUI() {
-  const inp = $('#qaInput');
-  const btn = $('#qaBtn');
-  btn.onclick = () => addTask(inp.value);
-  inp.addEventListener('keydown', e => {
-    if (e.key === 'Enter') { addTask(inp.value); e.preventDefault(); }
+    });
   });
 
-  // Filters
-  $$('.filters .chip').forEach(ch => {
-    ch.onclick = () => {
-      $$('.filters .chip').forEach(c => c.setAttribute('aria-pressed','false'));
-      ch.setAttribute('aria-pressed','true');
-      state.filter = ch.dataset.filter;
-      render();
-    };
+  // Composer
+  const cText=$('#cText'), cPri=$('#cPri'), cDate=$('#cDate'), cDateLabel=$('#cDateLabel'), cAdd=$('#cAdd');
+  let compDue=null;
+  const setCompDue=iso=>{
+    compDue=iso;
+    cDate.dataset.value=iso||'';
+    cDate.setAttribute('aria-expanded','false');
+    cDateLabel.textContent=iso?fmtHuman(iso):'Pick deadline…';
+  };
+  cAdd.addEventListener('click', ()=>{
+    const text=(cText.value||'').trim();
+    if(!text){ toast('Enter task', 'err'); cText.focus(); return; }
+    const due=compDue || todayISO();
+    const lc=text.toLowerCase();
+    if(tasks.some(x => !x.done && (x.text||'').toLowerCase()===lc && (x.due||todayISO())===due)){
+      toast('This task already exists','err'); return;
+    }
+    tasks.unshift({id:uid(), text, pri:cPri.value, due, done:false});
+    save(); render();
+    cText.value=''; cPri.value='m'; setCompDue(null);
+    toast('Added','ok');
+  });
+  cText.addEventListener('keydown', e=>{
+    if(e.key==='Enter'){ e.preventDefault(); cAdd.click(); }
   });
 
-  // Reset
-  $('#resetDemo').onclick = resetDemo;
+  // Calendar (custom)
+  const modal=$('#dateModal'), calGrid=$('#calGrid'), calTitle=$('#calTitle');
+  let selISO=null, viewY=0, viewM=0, pickCb=null;
+  const wd=['Mo','Tu','We','Th','Fr','Sa','Su'];
 
-  // Keyboard reset
-  window.addEventListener('keydown', e => {
-    if (e.key.toLowerCase() === 'r') resetDemo();
+  function drawCal(){
+    calGrid.innerHTML='';
+    wd.forEach(w=>{
+      const d=document.createElement('div'); d.className='cal-wd'; d.textContent=w; calGrid.appendChild(d);
+    });
+    const first=new Date(viewY,viewM,1),
+          start=(first.getDay()+6)%7,
+          days=new Date(viewY,viewM+1,0).getDate();
+    calTitle.textContent=first.toLocaleString('en-GB',{month:'long',year:'numeric'});
+    for(let i=0;i<start;i++){ const f=document.createElement('div'); f.className='cal-day out'; f.textContent=''; calGrid.appendChild(f); }
+    for(let d=1; d<=days; d++){
+      const iso=new Date(viewY,viewM,d).toISOString().slice(0,10);
+      const el=document.createElement('div'); el.className='cal-day'; el.textContent=d;
+      if(iso===selISO) el.classList.add('sel');
+      el.onclick=()=>{ selISO=iso; drawCal(); };
+      calGrid.appendChild(el);
+    }
+  }
+  function openPicker({initial,onSelect}){
+    selISO=initial;
+    const dt=new Date(initial);
+    viewY=dt.getFullYear(); viewM=dt.getMonth();
+    pickCb=onSelect; drawCal();
+    modal.style.display='flex';
+    cDate.setAttribute('aria-expanded','true');
+  }
+  function closePicker(){
+    modal.style.display='none';
+    cDate.setAttribute('aria-expanded','false');
+  }
+  $('#prevM').onclick=()=>{ viewM--; if(viewM<0){viewM=11; viewY--; } drawCal(); };
+  $('#nextM').onclick=()=>{ viewM++; if(viewM>11){viewM=0; viewY++; } drawCal(); };
+  $('#okBtn').onclick=()=>{ if(pickCb) pickCb(selISO||todayISO()); closePicker(); };
+  $('#cancelBtn').onclick=closePicker;
+  modal.addEventListener('click',e=>{ if(e.target===modal) closePicker(); });
+  cDate.addEventListener('click', ()=> openPicker({
+    initial: compDue || todayISO(),
+    onSelect: iso=> setCompDue(iso)
+  }) );
+
+  // Reset (clear board)
+  $('#reset').addEventListener('click', ()=>{
+    tasks=[]; save(); render(); toast('Board cleared','info');
   });
-}
 
-// Boot
-load();
-document.addEventListener('DOMContentLoaded', () => { wireUI(); render(); });
+  // first paint
+  render();
+});

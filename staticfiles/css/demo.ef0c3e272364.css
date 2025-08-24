@@ -1,7 +1,0 @@
-/* Extra cosmetics for the demo page only */
-.demo-hero { padding: 36px 0 24px; }
-.demo-head { margin-bottom: 12px; }
-.demo-head h1 { margin: 0 0 6px; }
-.demo-head .subtitle { opacity: .9; }
-.count { font-weight: 700; opacity: .8; margin-left: 6px; font-size: .9rem; }
-.item .row { display: grid; grid-template-columns: 20px 1fr auto; gap: 10px; align-items: center; }

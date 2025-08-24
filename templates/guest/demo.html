@@ -5,348 +5,70 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Live demo • To‑Do</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
-  <style>
-    :root{
-      --bg:#0b1222; --text:#e7ecf7; --muted:#9fb0d9;
-      --ring: rgba(255,255,255,.1);
-      --blue:#5b8cff; --vio:#7f5bff; --green:#00d1b2; --red:#ff5b7e;
-      --panel:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
-    }
-    *{box-sizing:border-box}
-    body{margin:0; font-family:Inter,system-ui; background:linear-gradient(#0a1120,#070e1b 60%,#070e1b); color:var(--text)}
-    .wrap{max-width:1200px; margin:24px auto; padding:16px 20px}
-    .top{display:flex; align-items:center; gap:12px; margin-bottom:14px}
-    a.btn,button.btn{
-      padding:10px 14px; border-radius:999px; text-decoration:none; color:var(--text);
-      background:var(--panel); border:1px solid var(--ring); cursor:pointer; display:inline-flex; align-items:center; gap:.35rem;
-    }
-
-    /* Composer panel */
-    .composer-bar{
-      display:grid; grid-template-columns:1.6fr .6fr .6fr auto; gap:10px;
-      background:var(--panel); border:1px solid var(--ring); border-radius:16px; padding:12px; margin:12px 0 18px;
-      box-shadow:0 0 0 1px rgba(255,255,255,.04), 0 18px 40px rgba(0,0,0,.38);
-    }
-    .input, .select, .fake-date{
-      background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12); color:var(--text);
-      border-radius:12px; padding:10px 12px; outline:none; width:100%;
-    }
-    .fake-date{display:flex; align-items:center; justify-content:space-between; cursor:pointer}
-    .hint{color:var(--muted); font-size:.9rem}
-
-    /* Board */
-    .grid{display:grid; grid-template-columns:repeat(4,1fr); gap:14px}
-    .lane{background:var(--panel); border:1px solid rgba(255,255,255,.08); border-radius:18px; padding:14px; min-height:60vh;
-      box-shadow:0 0 0 1px rgba(255,255,255,.04), 0 20px 60px rgba(0,0,0,.4)}
-    .lane h3{margin:0 0 8px; font-size:1rem; letter-spacing:.02em; display:flex; justify-content:space-between}
-    .lane h3 .count{color:var(--muted); font-weight:600}
-    .lane.drop{outline:2px dashed rgba(91,140,255,.6); outline-offset:-6px; transition:.2s}
-
-    .task{background:linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.03));
-      border:1px solid rgba(255,255,255,.10); border-radius:14px; padding:10px 12px; margin:10px 0; cursor:grab;
-      user-select:none; box-shadow:0 10px 30px rgba(0,0,0,.35); transition:transform .15s ease, border-color .2s, box-shadow .2s}
-    .task:hover{transform:translateY(-2px)}
-    .task.drag{opacity:.95; transform:scale(1.02); box-shadow:0 14px 40px rgba(0,0,0,.45)}
-    .task.overdue{border-color: rgba(255,91,126,.6); box-shadow:0 0 0 1px rgba(255,91,126,.22), 0 10px 30px rgba(255,91,126,.08)}
-    .task.today{border-color: rgba(91,140,255,.6); box-shadow:0 0 0 1px rgba(91,140,255,.22), 0 10px 30px rgba(91,140,255,.08)}
-    .task.upcoming{border-color: rgba(127,91,255,.6); box-shadow:0 0 0 1px rgba(127,91,255,.22), 0 10px 30px rgba(127,91,255,.08)}
-    .task.done{border-color: rgba(0,209,178,.5); box-shadow:0 0 0 1px rgba(0,209,178,.20), 0 10px 30px rgba(0,209,178,.06); opacity:.95}
-
-    .row{display:flex; justify-content:space-between; gap:10px; align-items:center}
-    .meta{display:flex; gap:8px; align-items:center; margin-top:6px; flex-wrap:wrap}
-    .pill{font-size:.72rem; padding:2px 8px; border-radius:999px; border:1px solid rgba(255,255,255,.12)}
-    .pill.h{color:#ffd1d1; border-color:rgba(255,91,126,.6)}
-    .pill.m{color:#ffe3b3; border-color:rgba(255,186,68,.6)}
-    .pill.l{color:#b7ffd9; border-color:rgba(0,209,178,.5)}
-    .muted{color:var(--muted)}
-    .btn.small{padding:6px 10px; border-radius:10px}
-
-    /* Custom Date Modal */
-    .modal-back{position:fixed; inset:0; background:rgba(3,7,18,.6); backdrop-filter:blur(6px); display:none; align-items:center; justify-content:center; z-index:50}
-    .modal{width:310px; background:var(--panel); border:1px solid var(--ring); border-radius:16px; box-shadow:0 20px 60px rgba(0,0,0,.5)}
-    .cal-head{display:flex; align-items:center; justify-content:space-between; padding:12px 12px}
-    .cal-head h4{margin:0}
-    .cal-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:6px; padding:0 12px 12px}
-    .cal-wd, .cal-day{ text-align:center; padding:8px 0; border-radius:10px}
-    .cal-wd{color:var(--muted); font-weight:600}
-    .cal-day{background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08); cursor:pointer}
-    .cal-day:hover{border-color:rgba(91,140,255,.6)}
-    .cal-day.out{opacity:.35}
-    .cal-day.today{outline:2px solid rgba(91,140,255,.7)}
-    .cal-day.sel{background:rgba(127,91,255,.25); border-color:rgba(127,91,255,.6)}
-    .cal-foot{display:flex; gap:8px; justify-content:flex-end; padding:12px}
-    .ghost{opacity:.85}
-
-    /* Toasts */
-    #toasts{position:fixed; top:16px; right:16px; display:flex; flex-direction:column; gap:10px; z-index:100}
-    .toast{padding:10px 14px; border-radius:12px; color:#06111e; font-weight:600; background:#e7ecf7;
-      box-shadow:0 10px 30px rgba(0,0,0,.35); opacity:0; transform:translateY(-10px);
-      animation:slideIn .25s ease forwards, fadeOut .25s ease 3.2s forwards}
-    .toast.info{background:#cfe0ff; color:#0a1d3b}
-    .toast.ok{background:#c8fff1; color:#003c34}
-    .toast.warn{background:#ffe7c4; color:#3b2600}
-    .toast.err{background:#ffd1dd; color:#3b0012}
-    @keyframes slideIn{to{opacity:1; transform:none}}
-    @keyframes fadeOut{to{opacity:0; transform:translateY(-10px)}}
-
-    @media(max-width:1100px){ .grid{grid-template-columns:1fr 1fr} .composer-bar{grid-template-columns:1fr 1fr 1fr auto} }
-    @media(max-width:700px){ .grid{grid-template-columns:1fr} .composer-bar{grid-template-columns:1fr; } }
-  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;800&display=swap" rel="stylesheet">
+  <link href="{% static 'css/theme.css' %}?v=12" rel="stylesheet">
+  <link href="{% static 'css/demo.css' %}?v=12" rel="stylesheet">
 </head>
-<body>
+<body class="themed bg-grid no-hue">
   <div id="toasts"></div>
 
   <div class="wrap">
     <div class="top">
       <a class="btn" href="{% url 'landing' %}">← Back</a>
-      <h2 style="margin:0; font-weight:800">Live demo</h2>
-      <div style="flex:1"></div>
+      <h2>Live demo</h2>
       <button class="btn" id="reset">Reset</button>
     </div>
 
-    <!-- composer -->
-    <div class="composer-bar" id="composer">
-      <input class="input" id="cText" placeholder="New task…">
-      <select class="select" id="cPri">
-        <option value="h">High</option><option value="m" selected>Medium</option><option value="l">Low</option>
+    <div class="composer-bar">
+      <input class="input" id="cText" placeholder="New task…" aria-label="Task text">
+      <select class="select" id="cPri" aria-label="Priority">
+        <option value="h">High</option>
+        <option value="m" selected>Medium</option>
+        <option value="l">Low</option>
       </select>
-      <div class="fake-date" id="cDate" data-value="">
-        <span id="cDateLabel">Pick deadline…</span>
-        <span class="muted">▾</span>
+      <div class="fake-date" id="cDate" data-value="" role="button" aria-haspopup="dialog" aria-expanded="false">
+        <span id="cDateLabel">Pick deadline…</span><span class="muted">▾</span>
       </div>
-      <button class="btn" id="cAdd" type="button">Add task</button>
-      <div class="hint" style="grid-column:1/-1">Tip: drag cards between columns • Columns are automatic from deadline</div>
+      <button class="btn" id="cAdd">Add task</button>
     </div>
 
-    <div class="grid">
-      <div class="lane" data-col="overdue"><h3>Overdue <span class="count">0</span></h3><div class="list"></div></div>
-      <div class="lane" data-col="today"><h3>Today <span class="count">0</span></h3><div class="list"></div></div>
-      <div class="lane" data-col="upcoming"><h3>Upcoming <span class="count">0</span></h3><div class="list"></div></div>
-      <div class="lane" data-col="done"><h3>Done <span class="count">0</span></h3><div class="list"></div></div>
+    <div class="grid" aria-live="polite">
+      <div class="lane" data-col="overdue">
+        <h3>Overdue <span class="count">0</span></h3>
+        <div class="list"></div>
+      </div>
+      <div class="lane" data-col="today">
+        <h3>Today <span class="count">0</span></h3>
+        <div class="list"></div>
+      </div>
+      <div class="lane" data-col="upcoming">
+        <h3>Upcoming <span class="count">0</span></h3>
+        <div class="list"></div>
+      </div>
+      <div class="lane" data-col="done">
+        <h3>Done <span class="count">0</span></h3>
+        <div class="list"></div>
+      </div>
     </div>
   </div>
 
-  <!-- Custom Date Modal -->
-  <div class="modal-back" id="dateModal">
+  <!-- Calendar modal -->
+  <div class="modal-back" id="dateModal" role="dialog" aria-modal="true" aria-labelledby="calTitle">
     <div class="modal">
       <div class="cal-head">
-        <button class="btn small ghost" id="prevM">←</button>
-        <h4 id="calTitle">Month YYYY</h4>
-        <button class="btn small ghost" id="nextM">→</button>
+        <button class="btn small" id="prevM" aria-label="Previous month">←</button>
+        <div id="calTitle"></div>
+        <button class="btn small" id="nextM" aria-label="Next month">→</button>
       </div>
-      <div class="cal-grid" id="calGrid">
-        <!-- week days -->
-      </div>
+      <div class="cal-grid" id="calGrid"></div>
       <div class="cal-foot">
-        <button class="btn ghost small" id="todayBtn">Today</button>
         <button class="btn small" id="okBtn">Set</button>
-        <button class="btn small ghost" id="cancelBtn">Cancel</button>
+        <button class="btn small" id="cancelBtn">Cancel</button>
       </div>
     </div>
   </div>
 
-  <script>
-  document.addEventListener('DOMContentLoaded', () => {
-    // ---------- utils ----------
-    const $ = (s,r=document)=>r.querySelector(s);
-    const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
-    const uid = ()=>Math.floor(Math.random()*1e9);
-    const todayISO = () => new Date().toISOString().slice(0,10);
-    const fmtHuman = iso => new Date(iso).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
-
-    function toast(msg,type='info'){
-      const box = $('#toasts');
-      const t = document.createElement('div');
-      t.className = `toast ${type}`; t.textContent = msg; box.appendChild(t);
-      setTimeout(()=> t.remove(), 3500);
-    }
-
-    // ---------- storage ----------
-    const KEY='todo-demo-v4';
-    let tasks = [];
-    try{ tasks = JSON.parse(localStorage.getItem(KEY) || '[]'); }catch{ tasks=[]; }
-    const save = ()=>localStorage.setItem(KEY, JSON.stringify(tasks));
-
-    // ---------- derived column ----------
-    function deriveCol(t){
-      if(t.done) return 'done';
-      if(!t.due) return 'upcoming';
-      const today = todayISO();
-      if(t.due < today) return 'overdue';
-      if(t.due === today) return 'today';
-      return 'upcoming';
-    }
-    const priMap = {h:'High', m:'Medium', l:'Low'};
-    const priScore = p => ({h:0,m:1,l:2}[p] ?? 3);
-
-    // ---------- render ----------
-    function render(){
-      const groups = {overdue:[], today:[], upcoming:[], done:[]};
-      for(const t of tasks){ groups[deriveCol(t)].push(t); }
-
-      const sortFn = (a,b)=>{
-        const p = priScore(a.pri)-priScore(b.pri); if(p) return p;
-        const da=(a.due||''), db=(b.due||''); if(da!==db) return da.localeCompare(db);
-        return a.text.localeCompare(b.text);
-      };
-      for(const c of Object.keys(groups)){ groups[c].sort(sortFn); }
-
-      $$('.lane').forEach(l=>{
-        const col=l.dataset.col, list=$('.list',l); list.innerHTML='';
-        for(const t of groups[col]){
-          const el=document.createElement('div'); el.className=`task ${col}`; el.draggable=true; el.dataset.id=t.id;
-          const dueLabel = t.due ? fmtHuman(t.due) : '—';
-          el.innerHTML = `
-            <div class="row">
-              <div>${t.done?'✔ ':''}${t.text}</div>
-              <div class="pill ${t.pri}" data-act="pri">${priMap[t.pri]}</div>
-            </div>
-            <div class="meta">
-              <span class="muted">Due:</span>
-              <button class="btn small ghost" data-act="pick">${dueLabel}</button>
-              ${col!=='done' ? `<button class="btn small" data-act="done">Done</button>` : `<button class="btn small" data-act="undone">Undo</button>`}
-              <button class="btn small ghost" data-act="del" style="border-color:rgba(255,91,126,.4)">Delete</button>
-            </div>`;
-
-          // actions
-          el.addEventListener('click', (e)=>{
-            const act=e.target?.dataset?.act; if(!act) return;
-            if(act==='done'){ t.done=true; save(); render(); toast('Task completed ✅','ok'); }
-            if(act==='undone'){ t.done=false; save(); render(); toast('Task reopened','info'); }
-            if(act==='del'){ tasks=tasks.filter(x=>x.id!==t.id); save(); render(); toast('Task deleted','warn'); }
-            if(act==='pri'){ t.pri = t.pri==='h'?'m':t.pri==='m'?'l':'h'; save(); render(); }
-            if(act==='pick'){ openPicker({
-              initial: t.due || todayISO(),
-              onSelect: (iso)=>{ t.due=iso; t.done=false; save(); render(); toast('Deadline updated','info'); }
-            }); }
-          });
-
-          // dnd
-          el.addEventListener('dragstart', e=>{ el.classList.add('drag'); e.dataTransfer.setData('text/plain', String(t.id)); });
-          el.addEventListener('dragend', ()=> el.classList.remove('drag'));
-
-          list.appendChild(el);
-        }
-        // counters
-        $('.count', l).textContent = groups[col].length;
-      });
-    }
-
-    // ---------- DnD lanes ----------
-    $$('.lane').forEach(l=>{
-      l.addEventListener('dragover', e=>{ e.preventDefault(); l.classList.add('drop'); });
-      l.addEventListener('dragleave', ()=> l.classList.remove('drop'));
-      l.addEventListener('drop', e=>{
-        e.preventDefault(); l.classList.remove('drop');
-        const id = Number(e.dataTransfer.getData('text/plain')); const col = l.dataset.col;
-        const t = tasks.find(x=>x.id===id); if(!t) return;
-        if(col==='done'){ t.done=true; }
-        else{
-          t.done=false;
-          const d=new Date();
-          if(col==='today') t.due = d.toISOString().slice(0,10);
-          if(col==='upcoming'){ d.setDate(d.getDate()+1); t.due=d.toISOString().slice(0,10); }
-          if(col==='overdue'){ d.setDate(d.getDate()-1); t.due=d.toISOString().slice(0,10); }
-        }
-        save(); render(); toast(`Moved to ${col}`,'info');
-      });
-    });
-
-    // ---------- Composer (Add) ----------
-    const cText=$('#cText'), cPri=$('#cPri'), cDate=$('#cDate'), cDateLabel=$('#cDateLabel'), cAdd=$('#cAdd');
-    let compDue = null;
-    const setCompDue = (iso)=>{ compDue=iso; cDate.dataset.value=iso||''; cDateLabel.textContent = iso?fmtHuman(iso):'Pick deadline…'; }
-
-    cAdd.addEventListener('click', ()=>{
-      const text=(cText.value||'').trim(); if(!text){ toast('Enter task title','err'); cText.focus(); return; }
-      const pri=cPri.value; const due=compDue || todayISO();
-      tasks.unshift({id:uid(), text, pri, due, done:false});
-      save(); render();
-      cText.value=''; cPri.value='m'; setCompDue(null); toast('Task added','ok');
-    });
-    cText.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); cAdd.click(); } });
-
-    cDate.addEventListener('click', ()=>{
-      openPicker({ initial: compDue || todayISO(), onSelect: iso=> setCompDue(iso) });
-    });
-
-    // ---------- Picker (custom calendar) ----------
-    const modal = $('#dateModal'), calGrid = $('#calGrid'), calTitle = $('#calTitle');
-    let pickCb = null, selISO = null, viewYear=0, viewMonth=0;
-
-    // init week days
-    const wd=['Mo','Tu','We','Th','Fr','Sa','Su'];
-    function gridHeader(){
-      calGrid.innerHTML=''; wd.forEach(w=>{ const d=document.createElement('div'); d.className='cal-wd'; d.textContent=w; calGrid.appendChild(d); });
-    }
-    function renderCal(){
-      gridHeader();
-      const first = new Date(viewYear, viewMonth, 1);
-      const startIdx = (first.getDay()+6)%7; // Mon=0
-      const daysInMonth = new Date(viewYear, viewMonth+1,0).getDate();
-      const prevDays = new Date(viewYear, viewMonth,0).getDate();
-      calTitle.textContent = first.toLocaleString('en-GB',{month:'long', year:'numeric'});
-
-      // previous month fillers
-      for(let i=0;i<startIdx;i++){
-        const el=document.createElement('div'); el.className='cal-day out'; el.textContent = String(prevDays-startIdx+i+1);
-        calGrid.appendChild(el);
-      }
-      // current month days
-      for(let d=1; d<=daysInMonth; d++){
-        const el=document.createElement('div'); el.className='cal-day'; el.textContent=String(d);
-        const iso = new Date(viewYear, viewMonth, d).toISOString().slice(0,10);
-        if(iso===todayISO()) el.classList.add('today');
-        if(iso===selISO) el.classList.add('sel');
-        el.addEventListener('click', ()=>{ selISO=iso; renderCal(); });
-        calGrid.appendChild(el);
-      }
-      // tail to complete rows
-      const total = startIdx + daysInMonth;
-      const tail = (7 - (total % 7)) % 7;
-      for(let i=1;i<=tail;i++){
-        const el=document.createElement('div'); el.className='cal-day out'; el.textContent=String(i);
-        calGrid.appendChild(el);
-      }
-    }
-    function openPicker({initial, onSelect}){
-      pickCb = onSelect; selISO = initial;
-      const dt=new Date(initial); viewYear=dt.getFullYear(); viewMonth=dt.getMonth();
-      renderCal(); modal.style.display='flex';
-    }
-    function closePicker(){ modal.style.display='none'; }
-
-    $('#prevM').addEventListener('click', ()=>{ viewMonth--; if(viewMonth<0){viewMonth=11; viewYear--;} renderCal(); });
-    $('#nextM').addEventListener('click', ()=>{ viewMonth++; if(viewMonth>11){viewMonth=0; viewYear++;} renderCal(); });
-    $('#todayBtn').addEventListener('click', ()=>{ selISO=todayISO(); const dt=new Date(); viewYear=dt.getFullYear(); viewMonth=dt.getMonth(); renderCal(); });
-    $('#cancelBtn').addEventListener('click', closePicker);
-    $('#okBtn').addEventListener('click', ()=>{ if(!selISO) selISO=todayISO(); if(pickCb) pickCb(selISO); closePicker(); });
-    modal.addEventListener('click', (e)=>{ if(e.target===modal) closePicker(); });
-
-    // ---------- Reset & first render ----------
-    $('#reset').addEventListener('click', ()=>{
-      tasks = [
-        {id:uid(), text:'Review pull requests', pri:'h', due: todayISO(), done:false},
-        {id:uid(), text:'Write spec',           pri:'m', due: (d=>{d.setDate(d.getDate()+2); return d.toISOString().slice(0,10)})(new Date()), done:false},
-        {id:uid(), text:'Prepare slides',       pri:'l', due: (d=>{d.setDate(d.getDate()+3); return d.toISOString().slice(0,10)})(new Date()), done:false},
-        {id:uid(), text:'Fix logout 405',       pri:'l', due: (d=>{d.setDate(d.getDate()-2); return d.toISOString().slice(0,10)})(new Date()), done:true},
-      ];
-      save(); render(); toast('Demo reset','warn');
-    });
-
-    // если пусто — стартовый набор для наглядности
-    if(!tasks.length){
-      tasks = [
-        {id:uid(), text:'Review pull requests', pri:'h', due: todayISO(), done:false},
-        {id:uid(), text:'Write spec', pri:'m', due: (d=>{d.setDate(d.getDate()+2); return d.toISOString().slice(0,10)})(new Date()), done:false},
-        {id:uid(), text:'Fix logout 405', pri:'l', due: (d=>{d.setDate(d.getDate()-1); return d.toISOString().slice(0,10)})(new Date()), done:false},
-      ];
-      save();
-    }
-
-    render();
-  });
-  </script>
+  <script src="{% static 'js/demo.js' %}?v=12"></script>
+  <script src="{% static 'js/ambient.js' %}?v=1"></script>
 </body>
 </html>
